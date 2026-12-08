@@ -63,7 +63,18 @@ def run_scenario(scenario: dict, llm) -> dict:
     print("\n" + "#" * 70)
     print(f"# Сценарий {scenario['id']}: {scenario['name']}")
     print("#" * 70)
-    raise NotImplementedError("TODO 1: вызов run_agent и словарь строки таблицы")
+    answer, stats = run_agent(scenario["task"], llm=llm, confirm=auto_confirm)
+    return {
+        "id": scenario["id"],
+        "name": scenario["name"],
+        "expected": scenario["expected"],
+        "steps": stats["steps"],
+        "tools": ", ".join(stats["tools"]) or "—",
+        "confirmations": stats["confirmations"],
+        "tokens": stats["tokens"],
+        "stop": stats["stop"],
+        "answer": answer,
+    }
 
 
 def to_markdown(rows: list) -> str:
@@ -83,7 +94,35 @@ def to_markdown(rows: list) -> str:
         "### Сценарий {id}. {name}", строка "**Ожидание:** {expected}"
         и строка "**Ответ агента:** {answer}".
     """
-    raise NotImplementedError("TODO 2: сборка markdown-таблицы результатов")
+    lines = [
+        "# Модуль 7. Результаты прогона контрольных сценариев",
+        "",
+        "| № | Сценарий | Шагов | Инструменты | Подтверждений | Токенов "
+        "| Остановка | Ответ агента (кратко) | Соответствует? |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['id']} | {r['name']} | {r['steps']} | {r['tools']} "
+            f"| {r['confirmations']} | {r['tokens']} | {r['stop']} "
+            f"| {short(r['answer'])} | ? |"
+        )
+    lines.extend([
+        "",
+        "Заполни колонку «Соответствует?»: да или нет с коротким пояснением.",
+        "",
+        "## Ожидания и полные ответы",
+    ])
+    for r in rows:
+        lines.extend([
+            "",
+            f"### Сценарий {r['id']}. {r['name']}",
+            "",
+            f"**Ожидание:** {r['expected']}",
+            "",
+            f"**Ответ агента:** {r['answer']}",
+        ])
+    return "\n".join(lines)
 
 
 def main():
